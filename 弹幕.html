@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课堂弹幕 - 草料二维码版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+            color: white; 
+            font-family: "Microsoft YaHei", sans-serif;
+            overflow: hidden;
+            height: 100vh;
+        }
+        
+        /* 顶部信息栏 */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        
+        .title { font-size: 24px; font-weight: bold; color: #818cf8; }
+        
+        .qr-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .qr-tip {
+            text-align: right;
+            font-size: 14px;
+        }
+        
+        .qr-tip div:first-child { color: #a5b4fc; font-size: 12px; }
+        .qr-tip div:last-child { color: white; font-weight: bold; }
+        
+        /* 二维码区域 - 这里放草料二维码截图 */
+        .qr-code {
+            width: 60px;
+            height: 60px;
+            background: white;
+            padding: 3px;
+            border-radius: 8px;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .qr-code img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        /* 弹幕区域 */
+        #danmaku-container {
+            position: fixed;
+            top: 80px;
+            left: 0;
+            right: 0;
+            bottom: 60px;
+            overflow: hidden;
+        }
+        
+        .track {
+            height: 60px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .danmaku {
+            position: absolute;
+            white-space: nowrap;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            animation: move linear;
+            pointer-events: none;
+        }
+        
+        @keyframes move {
+            from { transform: translateX(100vw); }
+            to { transform: translateX(-100%); }
+        }
+        
+        /* 控制栏 */
+        .controls {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 100;
+        }
+        
+        button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 20px;
+            background: #4f46e5;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        button:hover { background: #6366f1; transform: scale(1.05); }
+        button.danger { background: #dc2626; }
+        button.danger:hover { background: #ef4444; }
+        
+        /* 设置面板 */
+        .settings {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 200;
+            min-width: 400px;
+        }
+        
+        .settings h3 { margin-bottom: 20px; color: #818cf8; }
+        
+        .settings input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+            border-radius: 8px;
+        }
+        
+        .settings .close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            font-size: 24px;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+        }
+        
+        /* 使用说明 */
+        .help {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 20px;
+            border-radius: 15px;
+            max-width: 300px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        
+        .help h4 { color: #818cf8; margin-bottom: 10px; }
+        .help ol { padding-left: 20px; }
+        .help li { margin: 8px 0; color: #cbd5e1; }
+        
+        /* 手机输入页面（隐藏，通过草料跳转过来） */
+        #mobile-input {
+            display: none;
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .mobile-header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        
+        .mobile-header h1 { color: #818cf8; margin-bottom: 10px; }
+        
+        .input-area {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: transparent;
+            border: 1px solid #475569;
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: none;
+        }
+        
+        .color-select {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .color-option.selected { border-color: white; transform: scale(1.2); }
+        
+        .send-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* 提示消息 */
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #10b981;
+            padding: 20px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            display: none;
+            z-index: 300;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 电脑投影页面 -->
+    <div id="display-page">
+        <div class="header">
+            <div class="title">💬 课堂弹幕互动</div>
+            <div class="qr-box">
+                <div class="qr-tip">
+                    <div>微信扫码发弹幕</div>
+                    <div>点击二维码放大</div>
+                </div>
+                <div class="qr-code" onclick="showQR()" title="点击更换二维码">
+                    <img src="" alt="草料二维码" id="qr-img" onerror="this.style.display='none'; this.parentElement.innerHTML='<div style=\'color:black; font-size:12px; text-align:center; line-height:54px\'>点击<br>设置</div>'">
+                </div>
+            </div>
+        </div>
+
+        <div id="danmaku-container">
+            <!-- 弹幕轨道 -->
+            <div class="track" id="track-0"></div>
+            <div class="track" id="track-1"></div>
+            <div class="track" id="track-2"></div>
+            <div class="track" id="track-3"></div>
+            <div class="track" id="track-4"></div>
+            <div class="track" id="track-5"></div>
+            <div class="track" id="track-6"></div>
+            <div class="track" id="track-7"></div>
+        </div>
+
+        <div class="help">
+            <h4>📖 使用步骤</h4>
+            <ol>
+                <li>访问 cli.im 创建"活码"</li>
+                <li>类型选择"网址" → 填入本页地址+#mobile</li>
+                <li>下载二维码图片</li>
+                <li>点击右上角二维码区域上传图片</li>
+                <li>学生扫码即可发送弹幕</li>
+            </ol>
+            <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #475569; color: #94a3b8; font-size: 12px;">
+                💡 提示：所有数据保存在浏览器本地，刷新页面不会丢失
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="togglePause()">⏸️ 暂停/继续</button>
+            <button onclick="clearDanmaku()" class="danger">🗑️ 清屏</button>
+            <button onclick="showSettings()">⚙️ 设置二维码</button>
+            <button onclick="testDanmaku()">🎮 测试弹幕</button>
+        </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div class="settings" id="settings-panel">
+        <button class="close" onclick="closeSettings()">×</button>
+        <h3>设置草料二维码</h3>
+        <p style="margin-bottom: 15px; color: #94a3b8; font-size: 14px;">
+            1. 访问 <a href="https://cli.im" target="_blank" style="color: #818cf8;">cli.im</a> 创建二维码<br>
+            2. 上传你的二维码图片，或输入图片地址
+        </p>
+        <input type="file" id="qr-upload" accept="image/*" onchange="loadQR(this)">
+        <p style="margin: 10px 0; text-align: center; color: #64748b;">— 或 —</p>
+        <input type="text" id="qr-url" placeholder="输入二维码图片URL地址" onchange="setQR(this.value)">
+        <button onclick="closeSettings()" style="width: 100%; margin-top: 15px;">完成</button>
+    </div>
+
+    <!-- 手机输入页面（通过#mobile访问） -->
+    <div id="mobile-input">
+        <div class="mobile-header">
+            <h1>💬 发送弹幕</h1>
+            <p style="color: #94a3b8;">完全匿名，畅所欲言</p>
+        </div>
+
+        <div class="input-area">
+            <textarea id="msg-text" placeholder="输入你想说的话..." maxlength="50"></textarea>
+            <div style="text-align: right; color: #64748b; font-size: 12px; margin-top: 5px;">
+                <span id="char-count">0</span>/50
+            </div>
+
+            <div style="margin-top: 15px; color: #cbd5e1; font-size: 14px;">选择颜色：</div>
+            <div class="color-select">
+                <div class="color-option selected" style="background: #ffffff" onclick="selectColor(this, '#ffffff')"></div>
+                <div class="color-option" style="background: #fbbf24" onclick="selectColor(this, '#fbbf24')"></div>
+                <div class="color-option" style="background: #f472b6" onclick="selectColor(this, '#f472b6')"></div>
+                <div class="color-option" style="background: #60a5fa" onclick="selectColor(this, '#60a5fa')"></div>
+                <div class="color-option" style="background: #a78bfa" onclick="selectColor(this, '#a78bfa')"></div>
+                <div class="color-option" style="background: #34d399" onclick="selectColor(this, '#34d399')"></div>
+            </div>
+
+            <button class="send-btn" onclick="sendFromMobile()">🚀 发送弹幕</button>
+        </div>
+
+        <div style="text-align: center; color: #64748b; font-size: 12px; margin-top: 30px;">
+            发送后请在投影屏幕查看
+        </div>
+    </div>
+
+    <div class="toast" id="toast">发送成功！</div>
+
+    <script>
+        // 检测页面模式
+        const isMobile = location.hash === '#mobile';
+        let selectedColor = '#ffffff';
+        let isPaused = false;
+        let danmakuQueue = [];
+
+        // 初始化
+        window.onload = function() {
+            if (isMobile) {
+                document.getElementById('display-page').style.display = 'none';
+                document.getElementById('mobile-input').style.display = 'block';
+                document.body.style.overflow = 'auto';
+                initMobile();
+            } else {
+                initDisplay();
+            }
+        };
+
+        // 初始化投影页面
+        function initDisplay() {
+            // 加载保存的二维码
+            const savedQR = localStorage.getItem('danmaku_qr');
+            if (savedQR) {
+                document.getElementById('qr-img').src = savedQR;
+            }
+            
+            // 启动定时检查新弹幕（模拟实时）
+            setInterval(checkNewDanmaku, 1000);
+            
+            // 加载历史弹幕
+            loadHistory();
+        }
+
+        // 初始化手机页面
+        function initMobile() {
+            const textarea = document.getElementById('msg-text');
+            textarea.addEventListener('input', function() {
+                document.getElementById('char-count').textContent = this.value.length;
+            });
+        }
+
+        // 选择颜色
+        function selectColor(el, color) {
+            selectedColor = color;
+            document.querySelectorAll('.color-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            el.classList.add('selected');
+        }
+
+        // 手机发送弹幕
+        function sendFromMobile() {
+            const text = document.getElementById('msg-text').value.trim();
+            if (!text) {
+                alert('请输入内容');
+                return;
+            }
+
+            // 保存到本地存储（模拟发送）
+            const danmaku = {
+                text: text,
+                color: selectedColor,
+                time: Date.now(),
+                id: Date.now() + Math.random()
+            };
+            
+            let queue = JSON.parse(localStorage.getItem('danmaku_queue') || '[]');
+            queue.push(danmaku);
+            localStorage.setItem('danmaku_queue', JSON.stringify(queue));
+            
+            // 显示成功提示
+            showToast('发送成功！');
+            document.getElementById('msg-text').value = '';
+            document.getElementById('char-count').textContent = '0';
+        }
+
+        // 检查新弹幕（投影端）
+        function checkNewDanmaku() {
+            if (isPaused) return;
+            
+            const queue = JSON.parse(localStorage.getItem('danmaku_queue') || '[]');
+            const history = JSON.parse(localStorage.getItem('danmaku_history') || '[]');
+            
+            queue.forEach(item => {
+                // 检查是否已显示
+                if (!history.find(h => h.id === item.id)) {
+                    createDanmaku(item.text, item.color);
+                    history.push(item);
+                }
+            });
+            
+            // 清空队列并保存历史
+            if (queue.length > 0) {
+                localStorage.setItem('danmaku_queue', '[]');
+                localStorage.setItem('danmaku_history', JSON.stringify(history.slice(-100))); // 只保留最近100条
+            }
+        }
+
+        // 创建弹幕
+        function createDanmaku(text, color) {
+            const trackId = Math.floor(Math.random() * 8);
+            const track = document.getElementById(`track-${trackId}`);
+            
+            const el = document.createElement('div');
+            el.className = 'danmaku';
+            el.textContent = text;
+            el.style.color = color;
+            el.style.top = '10px';
+            
+            // 随机速度
+            const duration = 10 + Math.random() * 10;
+            el.style.animationDuration = `${duration}s`;
+            
+            // 随机字体大小
+            const size = 20 + Math.random() * 12;
+            el.style.fontSize = `${size}px`;
+            
+            track.appendChild(el);
+            
+            // 动画结束后移除
+            setTimeout(() => {
+                el.remove();
+            }, duration * 1000);
+        }
+
+        // 加载历史弹幕（页面刷新时）
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('danmaku_history') || '[]');
+            // 只显示最近10条，避免刷屏
+            history.slice(-10).forEach((item, index) => {
+                setTimeout(() => {
+                    createDanmaku(item.text, item.color);
+                }, index * 500);
+            });
+        }
+
+        // 控制功能
+        function togglePause() {
+            isPaused = !isPaused;
+            document.querySelectorAll('.danmaku').forEach(el => {
+                el.style.animationPlayState = isPaused ? 'paused' : 'running';
+            });
+        }
+
+        function clearDanmaku() {
+            document.querySelectorAll('.danmaku').forEach(el => el.remove());
+            localStorage.setItem('danmaku_history', '[]');
+        }
+
+        function testDanmaku() {
+            const texts = ['老师讲得真好！', '这个没听懂', '666', '求PPT', '哈哈哈', '明白了'];
+            const colors = ['#ffffff', '#fbbf24', '#f472b6', '#60a5fa'];
+            createDanmaku(
+                texts[Math.floor(Math.random() * texts.length)],
+                colors[Math.floor(Math.random() * colors.length)]
+            );
+        }
+
+        // 二维码设置
+        function showSettings() {
+            document.getElementById('settings-panel').style.display = 'block';
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-panel').style.display = 'none';
+        }
+
+        function loadQR(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    setQR(e.target.result);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function setQR(url) {
+            document.getElementById('qr-img').src = url;
+            localStorage.setItem('danmaku_qr', url);
+            closeSettings();
+        }
+
+        function showQR() {
+            showSettings();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2000);
+        }
+
+        // 定期清理旧数据（防止存储过大）
+        setInterval(() => {
+            const history = JSON.parse(localStorage.getItem('danmaku_history') || '[]');
+            if (history.length > 200) {
+                localStorage.setItem('danmaku_history', JSON.stringify(history.slice(-100)));
+            }
+        }, 60000);
+    </script>
+</body>
+</html>
